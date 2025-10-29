@@ -21,7 +21,9 @@ class NeuralNetwork:
     def __init__(self, layer_sizes, hidden_activation="sigmoid", seed=42):
         """Initialize network parameters and activation configuration."""
         if len(layer_sizes) < 2:
-            raise ValueError("layer_sizes must include at least input and output layers")
+            raise ValueError(
+                "layer_sizes must include at least input and output layers"
+            )
 
         if hidden_activation not in _HIDDEN_ACTIVATIONS:
             raise ValueError(
@@ -38,7 +40,9 @@ class NeuralNetwork:
             weight_scale_function,
         ) = _HIDDEN_ACTIVATIONS[hidden_activation]
         self.hidden_activation_function = hidden_activation_function
-        self.hidden_activation_derivative_function = hidden_activation_derivative_function
+        self.hidden_activation_derivative_function = (
+            hidden_activation_derivative_function
+        )
         self.weight_scale_function = weight_scale_function
         self.output_activation_function = softmax
 
@@ -66,9 +70,13 @@ class NeuralNetwork:
         ):
             pre_activation_matrix = weight_matrix @ activation_matrix + bias_vector
             if layer_index == len(self.weight_matrices) - 1:
-                activation_matrix = self.output_activation_function(pre_activation_matrix)
+                activation_matrix = self.output_activation_function(
+                    pre_activation_matrix
+                )
             else:
-                activation_matrix = self.hidden_activation_function(pre_activation_matrix)
+                activation_matrix = self.hidden_activation_function(
+                    pre_activation_matrix
+                )
             pre_activation_matrices.append(pre_activation_matrix)
             activation_matrices.append(activation_matrix)
         return pre_activation_matrices, activation_matrices
@@ -82,7 +90,9 @@ class NeuralNetwork:
         error_signal = (activation_matrices[-1] - target_batch.T) / batch_size
 
         for layer_index in reversed(range(len(self.weight_matrices))):
-            weight_gradients[layer_index] = error_signal @ activation_matrices[layer_index].T
+            weight_gradients[layer_index] = (
+                error_signal @ activation_matrices[layer_index].T
+            )
             bias_gradients[layer_index] = np.sum(error_signal, axis=1, keepdims=True)
             if layer_index != 0:
                 activation_gradient = self.hidden_activation_derivative_function(

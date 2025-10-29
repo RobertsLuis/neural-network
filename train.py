@@ -51,10 +51,10 @@ def main(output_name, activation_method, learning_rate):
             shuffled_labels = train_labels[shuffled_indices]
             for batch_start_index in range(0, shuffled_features.shape[0], batch_size):
                 batch_features = shuffled_features[
-                    batch_start_index : batch_start_index + batch_size
+                    batch_start_index: batch_start_index + batch_size
                 ]
                 batch_labels = shuffled_labels[
-                    batch_start_index : batch_start_index + batch_size
+                    batch_start_index: batch_start_index + batch_size
                 ]
                 (
                     pre_activation_matrices,
@@ -107,4 +107,8 @@ if __name__ == "__main__":
         help="Learning rate used during training.",
     )
     parsed_args = parser.parse_args()
-    main(parsed_args.output_name, parsed_args.activation_method, parsed_args.learning_rate)
+    main(
+        parsed_args.output_name,
+        parsed_args.activation_method,
+        parsed_args.learning_rate,
+    )
