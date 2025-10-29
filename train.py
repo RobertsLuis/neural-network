@@ -1,3 +1,4 @@
+import argparse
 import os
 
 import numpy as np
@@ -11,13 +12,26 @@ def accuracy(predictions, targets):
     return np.mean(np.argmax(predictions, axis=1) == np.argmax(targets, axis=1))
 
 
-def main():
-    X_tr, Y_tr, X_te, Y_te = load_mnist("datasets")
-    net = NeuralNetwork(layer_sizes=[784, 128, 64, 32, 16, 10], hidden_activation="sigmoid")
-    lr, epochs, batch = 0.1, 30, 128
+def resolve_log_path(output_name):
+    if os.path.isabs(output_name):
+        log_path = output_name
+    else:
+        log_path = os.path.join("output", output_name)
 
-    log_path = os.path.join("output", "training_log.txt")
-    os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    log_dir = os.path.dirname(log_path) or "."
+    os.makedirs(log_dir, exist_ok=True)
+    return log_path
+
+
+def main(output_name, activation_method, learning_rate):
+    X_tr, Y_tr, X_te, Y_te = load_mnist("datasets")
+    net = NeuralNetwork(
+        layer_sizes=[784, 128, 64, 32, 16, 10],
+        hidden_activation=activation_method,
+    )
+    lr, epochs, batch = learning_rate, 30, 128
+
+    log_path = resolve_log_path(output_name)
     with open(log_path, "w") as log:
         for ep in range(1, epochs + 1):
             idx = np.random.permutation(X_tr.shape[0])
@@ -48,4 +62,23 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Train a neural network on MNIST.")
+    parser.add_argument(
+        "--output-name",
+        default="training_log.txt",
+        help="File name or path for the training log.",
+    )
+    parser.add_argument(
+        "--activation-method",
+        default="relu",
+        choices=["relu", "sigmoid"],
+        help="Activation function to use in hidden layers.",
+    )
+    parser.add_argument(
+        "--learning-rate",
+        type=float,
+        default=0.1,
+        help="Learning rate used during training.",
+    )
+    args = parser.parse_args()
+    main(args.output_name, args.activation_method, args.learning_rate)
