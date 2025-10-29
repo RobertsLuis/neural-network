@@ -1,0 +1,1 @@
+Download the datasets from https://github.com/cvdfoundation/mnist?tab=readme-ov-file and place them in this datasets folder.
