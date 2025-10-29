@@ -51,5 +51,5 @@ You can customize the training run with command-line flags:
 
 Flags can be combined, for example:
 ```bash
-python train.py --output-name runs/run1.txt --activation-method relu --learning-rate 0.1
+python train.py --output-name run1.txt --activation-method sigmoid --learning-rate 0.1
 ```

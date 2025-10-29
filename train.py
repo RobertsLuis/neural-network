@@ -8,57 +8,83 @@ from utils.mnist_loader import load_mnist
 from utils.neural_network import NeuralNetwork
 
 
-def accuracy(predictions, targets):
-    return np.mean(np.argmax(predictions, axis=1) == np.argmax(targets, axis=1))
+def accuracy(predicted_probabilities, target_probabilities):
+    """Compute classification accuracy from predicted and target probability matrices."""
+    predicted_classes = np.argmax(predicted_probabilities, axis=1)
+    target_classes = np.argmax(target_probabilities, axis=1)
+    return np.mean(predicted_classes == target_classes)
 
 
 def resolve_log_path(output_name):
+    """Resolve the output path for the training log and ensure the directory exists."""
     if os.path.isabs(output_name):
         log_path = output_name
     else:
         log_path = os.path.join("output", output_name)
 
-    log_dir = os.path.dirname(log_path) or "."
-    os.makedirs(log_dir, exist_ok=True)
+    log_directory = os.path.dirname(log_path) or "."
+    os.makedirs(log_directory, exist_ok=True)
     return log_path
 
 
 def main(output_name, activation_method, learning_rate):
-    X_tr, Y_tr, X_te, Y_te = load_mnist("datasets")
-    net = NeuralNetwork(
+    """Train the neural network with the specified configuration."""
+    (
+        train_features,
+        train_labels,
+        test_features,
+        test_labels,
+    ) = load_mnist("datasets")
+
+    neural_network = NeuralNetwork(
         layer_sizes=[784, 128, 64, 32, 16, 10],
         hidden_activation=activation_method,
     )
-    lr, epochs, batch = learning_rate, 30, 128
+    num_epochs = 30
+    batch_size = 128
 
     log_path = resolve_log_path(output_name)
-    with open(log_path, "w") as log:
-        for ep in range(1, epochs + 1):
-            idx = np.random.permutation(X_tr.shape[0])
-            Xb, Yb = X_tr[idx], Y_tr[idx]
-            for i in range(0, Xb.shape[0], batch):
-                X_mb = Xb[i : i + batch]
-                Y_mb = Yb[i : i + batch]
-                Zs, As = net.forward(X_mb)
-                dW, db = net.backward(Zs, As, Y_mb)
-                net.step(dW, db, lr)
+    with open(log_path, "w") as log_file:
+        for epoch_index in range(1, num_epochs + 1):
+            shuffled_indices = np.random.permutation(train_features.shape[0])
+            shuffled_features = train_features[shuffled_indices]
+            shuffled_labels = train_labels[shuffled_indices]
+            for batch_start_index in range(0, shuffled_features.shape[0], batch_size):
+                batch_features = shuffled_features[
+                    batch_start_index : batch_start_index + batch_size
+                ]
+                batch_labels = shuffled_labels[
+                    batch_start_index : batch_start_index + batch_size
+                ]
+                (
+                    pre_activation_matrices,
+                    activation_matrices,
+                ) = neural_network.forward(batch_features)
+                (
+                    weight_gradients,
+                    bias_gradients,
+                ) = neural_network.backward(
+                    pre_activation_matrices, activation_matrices, batch_labels
+                )
+                neural_network.step(weight_gradients, bias_gradients, learning_rate)
 
-            _, As_tr = net.forward(X_tr)
-            train_probs = As_tr[-1].T
-            train_ce = cross_entropy(train_probs, Y_tr)
-            train_mse = mse(train_probs, Y_tr)
-            train_acc = accuracy(train_probs, Y_tr)
+            _, training_activation_matrices = neural_network.forward(train_features)
+            training_probabilities = training_activation_matrices[-1].T
+            training_cross_entropy = cross_entropy(training_probabilities, train_labels)
+            training_mse = mse(training_probabilities, train_labels)
+            training_accuracy = accuracy(training_probabilities, train_labels)
 
-            _, As_te = net.forward(X_te)
-            test_probs = As_te[-1].T
-            test_acc = accuracy(test_probs, Y_te)
+            _, test_activation_matrices = neural_network.forward(test_features)
+            test_probabilities = test_activation_matrices[-1].T
+            test_accuracy = accuracy(test_probabilities, test_labels)
 
-            line = (
-                f"Epoch {ep:03d} - CE: {train_ce:.4f} - MSE: {train_mse:.4f} "
-                f"- TrainAcc: {train_acc:.4f} - TestAcc: {test_acc:.4f}"
+            log_line = (
+                f"Epoch {epoch_index:03d} - CE: {training_cross_entropy:.4f} "
+                f"- MSE: {training_mse:.4f} - TrainAcc: {training_accuracy:.4f} "
+                f"- TestAcc: {test_accuracy:.4f}"
             )
-            print(line)
-            log.write(line + "\n")
+            print(log_line)
+            log_file.write(log_line + "\n")
 
 
 if __name__ == "__main__":
@@ -80,5 +106,5 @@ if __name__ == "__main__":
         default=0.1,
         help="Learning rate used during training.",
     )
-    args = parser.parse_args()
-    main(args.output_name, args.activation_method, args.learning_rate)
+    parsed_args = parser.parse_args()
+    main(parsed_args.output_name, parsed_args.activation_method, parsed_args.learning_rate)
